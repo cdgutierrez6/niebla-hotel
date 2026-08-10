@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d1712" />
+
+  <!-- CSP: defensa en profundidad. Todo el JS es same-origin (self-hosted en
+       assets/vendor), así que script-src 'self' basta; 'unsafe-inline' en
+       style-src cubre los atributos style="" autorales y las fuentes de Google. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; base-uri 'self'; form-action 'self'" />
+  <!-- frame-ancestors sólo funciona por cabecera HTTP (lo emite server.js), no por <meta>. -->
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+  <!-- Marca <html> con .js ANTES de pintar: si el JS falla o está deshabilitado,
+       el contenido con [data-reveal] queda visible (no se oculta). Ver head-init.js. -->
+  <script src="js/head-init.js"></script>
+
+  <title>NIEBLA · Reserva & Lodge — Eco-lujo en el bosque de niebla</title>
+  <meta name="description" content="NIEBLA es un refugio de eco-lujo en el bosque de niebla colombiano. Suites suspendidas entre la bruma, gastronomía de montaña y experiencias de naturaleza. Reserva tu estancia." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://niebla.co/" />
+
+  <!-- Open Graph / social. og:image DEBE ser URL absoluta y raster (JPG/PNG):
+       las redes no renderizan SVG. og-cover.jpg se genera desde el poster. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://niebla.co/" />
+  <meta property="og:title" content="NIEBLA · Reserva & Lodge" />
+  <meta property="og:description" content="Un refugio de eco-lujo suspendido en el bosque de niebla. Donde la montaña respira." />
+  <meta property="og:image" content="https://niebla.co/assets/img/og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="es_CO" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="NIEBLA · Reserva & Lodge" />
+  <meta name="twitter:description" content="Un refugio de eco-lujo suspendido en el bosque de niebla." />
+  <meta name="twitter:image" content="https://niebla.co/assets/img/og-cover.jpg" />
+
+  <!-- Fuentes: serif editorial (display) + sans (texto). Degradan a system fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Datos estructurados: ficha de hotel para buscadores / AEO -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Resort",
+    "name": "NIEBLA · Reserva & Lodge",
+    "description": "Refugio de eco-lujo en el bosque de niebla colombiano.",
+    "url": "https://niebla.co/",
+    "image": "https://niebla.co/assets/img/og-cover.jpg",
+    "priceRange": "$$$",
+    "petsAllowed": true,
+    "address": {
+      "@type": "PostalAddress",
+      "addressRegion": "Eje Cafetero",
+      "addressCountry": "CO"
+    },
+    "amenityFeature": [
+      { "@type": "LocationFeatureSpecification", "name": "Spa de montaña", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Senderismo guiado", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Avistamiento de aves", "value": true }
+    ]
+  }
+  </script>
+</head>
+
+<body>
+  <!-- FONDO FIJO: el recorrido en canvas detrás de toda la página (js/journey.js
+       lo scrubéa con el scroll). Va a nivel de body para que `fixed` sea real. -->
+  <canvas class="journey__canvas" id="journey-canvas" aria-hidden="true"></canvas>
+  <div class="journey__scrim" aria-hidden="true"></div>
+
+  <!-- Progreso de carga temático (se disipa como niebla) -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__word">
+      <span>N</span><span>I</span><span>E</span><span>B</span><span>L</span><span>A</span>
+    </div>
+    <div class="preloader__bar"><i></i></div>
+  </div>
+
+  <!-- Cursor personalizado (se oculta en touch / reduced-motion) -->
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+
+  <!-- Barra de progreso de lectura (se llena con el scroll) -->
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Aviso si el navegador no ejecuta JS: la página sigue siendo legible -->
+  <noscript>
+    <style>.preloader{display:none}[data-reveal],[data-split] .word{opacity:1!important;transform:none!important}</style>
+  </noscript>
+
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="#hero" aria-label="NIEBLA, inicio">NIEBLA</a>
+    <nav class="nav__links" aria-label="Navegación principal">
+      <a href="#suites">Suites</a>
+      <a href="#reserva">Reservar</a>
+    </nav>
+    <a href="#reserva" class="btn btn--nav" data-magnetic>Reservar</a>
+    <button class="nav__toggle" id="nav-toggle" type="button"
+            aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <!-- Menú móvil: mismas anclas que el nav de escritorio (aparece &lt;=860px). -->
+  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <nav aria-label="Navegación móvil">
+      <a href="#suites">Suites</a>
+      <a href="#reserva">Reservar</a>
+    </nav>
+  </div>
+
+  <main id="content">
+
+    <!-- ================= RECORRIDO (scroll-scrub, pieza central) =================
+         El scroll CONTROLA el avance del video (secuencia de frames en canvas):
+         al bajar, la cámara viaja por la propiedad. Motor en js/journey.js. -->
+    <section class="journey" id="hero" aria-label="Recorrido cinematográfico por NIEBLA">
+      <div class="journey__stage">
+        <div class="journey__beats">
+          <div class="beat" data-beat="0">
+            <p class="eyebrow">Eje Cafetero · Colombia</p>
+            <h1 class="beat__title beat__title--brand">NIEBLA</h1>
+            <p class="beat__sub">Donde la montaña respira</p>
+            <a href="#reserva" class="btn btn--solid" data-magnetic>Reservar estancia</a>
+          </div>
+        </div>
+
+        <a href="#suites" class="journey__cue" aria-label="Desplázate para recorrer NIEBLA">
+          <span>Baja para recorrer</span>
+          <i class="hero__scroll-line"></i>
+        </a>
+
+        <!-- Loader de frames del recorrido (se disipa al cargar) -->
+        <div class="journey__loader" id="journey-loader" aria-hidden="true">
+          <span class="journey__loader-bar"><i></i></span>
+          <span class="journey__loader-pct">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MANIFIESTO (expand-on-scroll) =================
+         OCULTA (pedido: "que la página termine con el video"). Secciones de
+         placeholder-SVG ocultas con `hidden` — REVERSIBLE: quita `hidden`. -->
+    <section class="manifesto" id="manifiesto" hidden>
+      <div class="manifesto__intro">
+        <p class="eyebrow" data-reveal>El refugio</p>
+        <h2 class="h-display" data-split>No construimos sobre el bosque. Construimos con él.</h2>
+      </div>
+
+      <!-- La imagen nace pequeña y se EXPANDE a pantalla completa con el scroll -->
+      <div class="expand" data-anim="expand">
+        <figure class="expand__media">
+          <img src="assets/img/scene-manifesto.svg" alt="Valle cubierto de niebla al amanecer visto desde el lodge NIEBLA" />
+          <figcaption class="expand__caption" data-reveal>
+            <span>01 — El valle</span>
+            <p>Trece hectáreas de reserva privada. Cero huella permanente.</p>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div class="manifesto__text">
+        <p data-reveal>Cada suite se posa sobre pilotes que no tocan la raíz. La energía es solar; el agua, de manantial. Lo que ves desde tu ventana seguirá intacto cuando te vayas.</p>
+      </div>
+    </section>
+
+    <!-- ================= MARQUEE (cinético, reactivo al scroll) ================= -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" id="marquee-track">
+        <span>Refugio&nbsp;·&nbsp;Bosque de niebla&nbsp;·&nbsp;Eco-lujo&nbsp;·&nbsp;Silencio&nbsp;·&nbsp;Naturaleza&nbsp;·&nbsp;</span>
+        <span>Refugio&nbsp;·&nbsp;Bosque de niebla&nbsp;·&nbsp;Eco-lujo&nbsp;·&nbsp;Silencio&nbsp;·&nbsp;Naturaleza&nbsp;·&nbsp;</span>
+      </div>
+    </div>
+
+    <!-- Revelado del video (transparente): el mar de nubes -->
+    <section class="reveal">
+      <p class="reveal__caption" data-reveal>Sobre el mar de nubes</p>
+    </section>
+
+    <!-- ================= SUITES ================= -->
+    <section class="suites" id="suites">
+      <header class="section-head">
+        <p class="eyebrow" data-reveal>Alojamiento</p>
+        <h2 class="h-display" data-split>Cuatro maneras de habitar la niebla</h2>
+      </header>
+
+      <div class="suites__grid">
+        <article class="suite-card" data-tilt data-reveal>
+          <div class="suite-card__media" data-video="suite-1" data-src="assets/video/suite-1.mp4"
+               data-poster="assets/img/poster-suite-1.jpg"
+               style="background-image:url('assets/img/poster-suite-1.jpg')"></div>
+          <div class="suite-card__body">
+            <span class="suite-card__price">desde $980.000 / noche</span>
+            <h3>Suite del Dosel</h3>
+            <p>Suspendida a la altura de las copas. Ventanal de piso a techo hacia el cañón.</p>
+          </div>
+        </article>
+
+        <article class="suite-card" data-tilt data-reveal>
+          <div class="suite-card__media" data-video="suite-2" data-src="assets/video/suite-2.mp4"
+               data-poster="assets/img/poster-suite-2.jpg"
+               style="background-image:url('assets/img/poster-suite-2.jpg')"></div>
+          <div class="suite-card__body">
+            <span class="suite-card__price">desde $1.240.000 / noche</span>
+            <h3>Cabaña de Bruma</h3>
+            <p>Tina de inmersión al aire libre. La niebla entra sin pedir permiso.</p>
+          </div>
+        </article>
+
+        <article class="suite-card" data-tilt data-reveal>
+          <div class="suite-card__media" data-video="suite-3" data-src="assets/video/suite-3.mp4"
+               data-poster="assets/img/poster-suite-3.jpg"
+               style="background-image:url('assets/img/poster-suite-3.jpg')"></div>
+          <div class="suite-card__body">
+            <span class="suite-card__price">desde $1.680.000 / noche</span>
+            <h3>Mirador de Oro</h3>
+            <p>Orientada al oriente. Despiertas con el sol atravesando el mar de nubes.</p>
+          </div>
+        </article>
+
+        <article class="suite-card suite-card--wide" data-tilt data-reveal>
+          <div class="suite-card__media"
+               style="background-image:url('assets/img/poster-casa-raiz.jpg')"></div>
+          <div class="suite-card__body">
+            <span class="suite-card__price">a consultar</span>
+            <h3>Casa Raíz · privada</h3>
+            <p>Dos habitaciones, chef y guía dedicados. El bosque, solo para los tuyos.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Revelado del video (transparente): la terraza sobre las nubes -->
+    <section class="reveal">
+      <p class="reveal__caption" data-reveal>Un balcón sobre el cielo</p>
+    </section>
+
+    <!-- ================= EXPERIENCIAS (parallax pineado) ================= -->
+    <section class="experiences" id="experiencias" data-anim="pin-parallax" hidden>
+      <div class="experiences__bg" data-depth="0.2" style="background-image:url('assets/img/scene-experiencias.svg')"></div>
+      <div class="experiences__fog" data-depth="0.5" style="background-image:url('assets/img/fog-soft.svg')"></div>
+      <div class="experiences__inner">
+        <p class="eyebrow" data-reveal>Experiencias</p>
+        <h2 class="h-display" data-split>El día se mide en sensaciones, no en horas</h2>
+        <ul class="experiences__list">
+          <li data-reveal><span>05:40</span> Amanecer sobre el mar de nubes con café de la finca</li>
+          <li data-reveal><span>09:00</span> Sendero de niebla guiado hasta la cascada</li>
+          <li data-reveal><span>13:00</span> Avistamiento de aves endémicas</li>
+          <li data-reveal><span>17:30</span> Baño termal al aire libre y spa de montaña</li>
+          <li data-reveal><span>20:00</span> Cena de degustación a la luz de las velas</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= CINE (video scrubeado por scroll) ================= -->
+    <section class="cinema" id="cinema" data-anim="scrub-video" hidden>
+      <div class="cinema__sticky">
+        <!--
+          Slot de VIDEO SCRUBEADO. El scroll controla el currentTime del clip:
+          avanzas → el video avanza. Hoy hay un fallback de niebla animada;
+          cuando exista assets/video/cinema.mp4 el motor lo scrubéa de verdad.
+        -->
+        <div class="cinema__media" data-video="scrub" data-src="assets/video/cinema.mp4"
+             data-poster="assets/img/scene-cloudsea.svg"
+             style="background-image:url('assets/img/scene-cloudsea.svg')">
+          <div class="cinema__fallback" aria-hidden="true"></div>
+        </div>
+        <div class="cinema__caption">
+          <h2 class="h-display" data-split>Sube la niebla. Baja el ruido.</h2>
+          <p data-reveal>Un minuto de bosque vale por una hora de ciudad.</p>
+        </div>
+      </div>
+      <!-- Espacio de recorrido: define cuánto scroll dura el scrub del video -->
+      <div class="cinema__track"></div>
+    </section>
+
+    <!-- ================= GASTRONOMÍA ================= -->
+    <section class="gastro" id="gastronomia" hidden>
+      <div class="gastro__media" data-reveal>
+        <img src="assets/img/scene-gastronomia.svg" alt="Cena de montaña iluminada por velas en NIEBLA" />
+      </div>
+      <div class="gastro__text">
+        <p class="eyebrow" data-reveal>Gastronomía</p>
+        <h2 class="h-display" data-split>De la tierra que ves, al plato que pruebas</h2>
+        <p data-reveal>Nuestra cocina de kilómetro cero traduce el bosque: hongos de niebla, trucha de manantial, hierbas del sendero. Un menú que cambia con la montaña.</p>
+        <a href="#reserva" class="btn btn--ghost" data-magnetic>Reservar mesa</a>
+      </div>
+    </section>
+
+    <!-- ================= GALERÍA ================= -->
+    <section class="gallery" id="galeria" hidden>
+      <header class="section-head">
+        <p class="eyebrow" data-reveal>Galería</p>
+        <h2 class="h-display" data-split>Fragmentos de un lugar difícil de contar</h2>
+      </header>
+      <div class="gallery__grid">
+        <figure class="gallery__item" data-parallax data-depth="0.12" data-reveal>
+          <img src="assets/img/scene-gallery-1.svg" alt="Sendero entre helechos gigantes" />
+        </figure>
+        <figure class="gallery__item gallery__item--tall" data-parallax data-depth="0.22" data-reveal>
+          <img src="assets/img/scene-gallery-2.svg" alt="Cañón azulado bajo la bruma del atardecer" />
+        </figure>
+        <figure class="gallery__item" data-parallax data-depth="0.08" data-reveal>
+          <img src="assets/img/scene-gallery-3.svg" alt="Última luz dorada sobre las crestas" />
+        </figure>
+        <figure class="gallery__item gallery__item--wide" data-parallax data-depth="0.16" data-reveal>
+          <img src="assets/img/scene-cloudsea.svg" alt="Mar de nubes visto desde el mirador" />
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= TESTIMONIO ================= -->
+    <section class="quote" id="testimonios">
+      <blockquote data-split-lines>
+        “Llegamos buscando descansar. Nos fuimos habiendo recordado cómo se respira.”
+      </blockquote>
+      <cite data-reveal>— Valentina R., Bogotá</cite>
+    </section>
+
+    <!-- Revelado del video (transparente): el spa en el bosque -->
+    <section class="reveal">
+      <p class="reveal__caption" data-reveal>El bosque es tu spa</p>
+    </section>
+
+    <!-- ================= RESERVA (CTA) ================= -->
+    <section class="booking" id="reserva">
+      <div class="booking__inner">
+        <div class="booking__copy">
+          <p class="eyebrow" data-reveal>Reserva</p>
+          <h2 class="h-display" data-split>Tu lugar en la niebla te espera</h2>
+          <p data-reveal>Disponibilidad limitada a nueve suites. Consulta fechas y te confirmamos en menos de 24 horas.</p>
+        </div>
+
+        <form class="booking__form" id="booking-form" novalidate data-reveal>
+          <div class="field">
+            <label for="in">Entrada</label>
+            <input type="date" id="in" name="checkin" required />
+          </div>
+          <div class="field">
+            <label for="out">Salida</label>
+            <input type="date" id="out" name="checkout" required />
+          </div>
+          <div class="field">
+            <label for="guests">Huéspedes</label>
+            <select id="guests" name="guests">
+              <option value="1">1 huésped</option>
+              <option value="2" selected>2 huéspedes</option>
+              <option value="3">3 huéspedes</option>
+              <option value="4">4 huéspedes</option>
+            </select>
+          </div>
+          <div class="field field--full">
+            <label for="email">Correo</label>
+            <input type="email" id="email" name="email" placeholder="tu@correo.com" autocomplete="email" inputmode="email" required />
+          </div>
+          <button type="submit" class="btn btn--solid btn--block" data-magnetic>Consultar disponibilidad</button>
+          <p class="booking__note" id="booking-note" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__brand" data-reveal>NIEBLA</div>
+    <div class="footer__cols" data-reveal>
+      <div>
+        <h3>Contacto</h3>
+        <a href="mailto:reservas@niebla.co">reservas@niebla.co</a>
+        <a href="tel:+576063000000">+57 606 300 0000</a>
+      </div>
+      <div>
+        <h3>Ubicación</h3>
+        <p>Reserva Natural, Eje Cafetero<br />Colombia</p>
+      </div>
+      <div>
+        <h3>Síguenos</h3>
+        <a href="#" aria-label="Instagram de NIEBLA">Instagram</a>
+        <a href="#" aria-label="Facebook de NIEBLA">Facebook</a>
+      </div>
+    </div>
+    <p class="footer__legal" data-reveal>© 2026 NIEBLA Reserva &amp; Lodge · Turismo de bajo impacto · Todos los derechos reservados</p>
+  </footer>
+
+  <!-- Librerías cinemáticas auto-hospedadas (same-origin): integridad garantizada
+       sin depender de un CDN externo, y compatibles con la CSP estricta. -->
+  <script src="assets/vendor/gsap.min.js" defer></script>
+  <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="assets/vendor/lenis.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

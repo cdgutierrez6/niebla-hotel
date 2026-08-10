@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1510"/><stop offset="0.6" stop-color="#1c3025"/><stop offset="1" stop-color="#b8965a"/>
+    </linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef3f0" stop-opacity="0"/><stop offset="1" stop-color="#eef3f0" stop-opacity="0.7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <path d="M0,540 C260,486 380,576 620,516 C860,456 1040,556 1280,496 C1420,466 1520,516 1600,502 L1600,1000 L0,1000 Z" fill="#1a2c22" opacity="0.6"/>
+  <rect x="0" y="420" width="1600" height="300" fill="url(#fog)" opacity="0.7"/>
+  <path d="M0,672 C220,612 420,712 640,662 C900,602 1100,712 1320,652 C1460,612 1540,672 1600,662 L1600,1000 L0,1000 Z" fill="#132018" opacity="0.85"/>
+  <path d="M0,812 C240,772 460,872 720,812 C980,752 1180,862 1400,802 C1500,777 1560,812 1600,807 L1600,1000 L0,1000 Z" fill="#0a110c"/>
+  <rect x="0" y="660" width="1600" height="340" fill="url(#fog)"/>
+</svg>

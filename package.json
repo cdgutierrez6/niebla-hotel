@@ -1,0 +1,12 @@
+{
+  "name": "niebla-hotel",
+  "version": "1.0.0",
+  "description": "Landing cinematográfica de hotel eco-lujo NIEBLA (GSAP + ScrollTrigger + Lenis)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js 4331",
+    "test": "node --test",
+    "placeholders": "node tools/generate-placeholders.mjs"
+  }
+}
