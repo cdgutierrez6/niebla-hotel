@@ -97,6 +97,7 @@
     <a class="nav__brand" href="#hero" aria-label="NIEBLA, inicio">NIEBLA</a>
     <nav class="nav__links" aria-label="Navegación principal">
       <a href="#suites">Suites</a>
+      <a class="js-only" href="#recorrido" data-tour="sala">Recorrido 360°</a>
       <a href="#reserva">Reservar</a>
     </nav>
     <a href="#reserva" class="btn btn--nav" data-magnetic>Reservar</a>
@@ -110,6 +111,7 @@
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
     <nav aria-label="Navegación móvil">
       <a href="#suites">Suites</a>
+      <a class="js-only" href="#recorrido" data-tour="sala">Recorrido 360°</a>
       <a href="#reserva">Reservar</a>
     </nav>
   </div>
@@ -126,7 +128,10 @@
             <p class="eyebrow">Eje Cafetero · Colombia</p>
             <h1 class="beat__title beat__title--brand">NIEBLA</h1>
             <p class="beat__sub">Donde la montaña respira</p>
-            <a href="#reserva" class="btn btn--solid" data-magnetic>Reservar estancia</a>
+            <div class="beat__actions">
+              <a href="#reserva" class="btn btn--solid" data-magnetic>Reservar estancia</a>
+              <button type="button" class="btn btn--ghost btn--tour js-only" data-tour="sala" data-magnetic>Recorrer la suite 360°</button>
+            </div>
           </div>
         </div>
 
@@ -197,6 +202,10 @@
             <span class="suite-card__price">desde $980.000 / noche</span>
             <h3>Suite del Dosel</h3>
             <p>Suspendida a la altura de las copas. Ventanal de piso a techo hacia el cañón.</p>
+            <p class="suite-card__tour js-only">
+              <button type="button" class="btn btn--solid" data-tour="sala">Entrar a la habitación</button>
+              <button type="button" class="btn btn--ghost" data-tour="bano">Ver el baño</button>
+            </p>
           </div>
         </article>
 

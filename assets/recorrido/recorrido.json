@@ -1,0 +1,94 @@
+{
+  "start": "sala",
+  "stations": {
+    "sala": {
+      "label": "Habitación",
+      "day": "sala.jpg",
+      "night": "sala-noche.jpg",
+      "depth": "sala-prof.jpg",
+      "view": { "yaw": 12, "pitch": -8 },
+      "links": [
+        { "to": "bano", "label": "Entrar al baño", "yaw": 180, "pitch": -4, "arrive": 20 },
+        { "to": "balcon", "label": "Salir al balcón", "yaw": 12, "pitch": -6, "arrive": 0 }
+      ],
+      "notes": [
+        { "label": "Cama", "yaw": 108, "pitch": -26, "zoom": -16, "text": "Cama amplia con ropa de lino, frente al cañón." },
+        { "label": "Sofá", "yaw": -112, "pitch": -24, "zoom": -16, "text": "Un rincón para leer junto a la pared de madera." },
+        { "label": "Ventanal", "yaw": 14, "pitch": 6, "zoom": -22, "text": "Ventanal de piso a techo frente al bosque de niebla." }
+      ],
+      "fx": [
+        { "type": "dust" },
+        { "type": "glow", "yaw": -64, "pitch": 14, "size": 0.34 },
+        { "type": "glow", "yaw": 73, "pitch": 0, "size": 0.24 },
+        { "type": "glow", "yaw": 123, "pitch": 0, "size": 0.24 },
+        { "type": "birds", "yaw": 14, "pitch": 8, "span": 4 },
+        { "type": "fireflies", "yaw": 12, "pitch": -6 }
+      ]
+    },
+    "bano": {
+      "label": "Baño",
+      "day": "bano.jpg",
+      "night": "bano-noche.jpg",
+      "depth": "bano-prof.jpg",
+      "view": { "yaw": 22, "pitch": -14 },
+      "links": [
+        { "to": "sala", "label": "Volver a la habitación", "yaw": 178, "pitch": -4, "arrive": 100 }
+      ],
+      "notes": [
+        { "label": "Tina", "yaw": 42, "pitch": -38, "zoom": -16, "text": "Tina ovalada de piedra junto al ventanal." },
+        { "label": "Lavamanos", "yaw": 102, "pitch": -6, "zoom": -18, "text": "Lavamanos de piedra y espejo con luz cálida." },
+        { "label": "Ducha", "yaw": -98, "pitch": -4, "zoom": -10, "text": "Ducha de lluvia tras vidrio, con repisa en la piedra." }
+      ],
+      "actions": [
+        { "id": "ducha", "on": "Abrir la ducha", "off": "Cerrar la ducha", "look": { "yaw": -100, "pitch": 2, "zoom": -6, "text": "El agua cae sobre el deck de madera." } },
+        { "id": "tina", "on": "Llenar la tina", "off": "Cerrar el grifo", "look": { "yaw": 46, "pitch": -28, "zoom": -18, "text": "Agua tibia y vapor mirando el bosque." } }
+      ],
+      "fx": [
+        { "type": "dust" },
+        { "type": "water", "action": "ducha", "yaw": -106, "pitch": 33, "floor": -1.45, "count": 420, "radius": 0.13, "length": 0.11 },
+        { "type": "steam", "action": "ducha", "yaw": -100, "pitch": -30, "idle": 0, "count": 18, "spread": 0.55, "rise": 1.3, "size": 0.6, "strength": 0.07 },
+        { "type": "water", "action": "tina", "yaw": 49, "pitch": -17, "floor": -1.0, "count": 60, "radius": 0.012, "speed": 2.4, "length": 0.12 },
+        { "type": "steam", "action": "tina", "yaw": 42, "pitch": -36, "idle": 0.55, "count": 26, "spread": 0.45, "rise": 0.7, "size": 0.3, "strength": 0.1 },
+        { "type": "glow", "yaw": 5, "pitch": -28, "size": 0.12, "day": 0.5 },
+        { "type": "glow", "yaw": 9, "pitch": -30, "size": 0.1, "day": 0.5 },
+        { "type": "birds", "yaw": 0, "pitch": 6 },
+        { "type": "fireflies", "yaw": 0, "pitch": -6 }
+      ]
+    },
+    "balcon": {
+      "label": "Balcón",
+      "day": "balcon.jpg",
+      "night": "balcon-noche.jpg",
+      "depth": "balcon-prof.jpg",
+      "view": { "yaw": 0, "pitch": -10 },
+      "links": [
+        { "to": "sala", "label": "Volver a la habitación", "yaw": 164, "pitch": -8, "arrive": 140 }
+      ],
+      "notes": [
+        { "label": "El cañón", "yaw": 0, "pitch": 3, "zoom": -24, "text": "La niebla sube desde el fondo del cañón." },
+        { "label": "Café", "yaw": 0, "pitch": -58, "zoom": -14, "text": "Dos tazas de café y el bosque entero al frente." }
+      ],
+      "fx": [
+        { "type": "dust" },
+        { "type": "steam", "yaw": -10.5, "pitch": -55, "count": 10, "spread": 0.02, "rise": 0.24, "size": 0.07, "strength": 0.2 },
+        { "type": "steam", "yaw": 10, "pitch": -55, "count": 10, "spread": 0.02, "rise": 0.24, "size": 0.07, "strength": 0.2 },
+        { "type": "birds", "yaw": -12, "pitch": 14, "count": 9, "span": 5 },
+        { "type": "birds", "yaw": 45, "pitch": 24, "count": 4, "span": 3 },
+        { "type": "fireflies", "yaw": 0, "pitch": -8, "count": 120, "spread": 10 }
+      ]
+    }
+  },
+  "guide": [
+    { "yaw": 14, "pitch": -6, "zoom": 0, "text": "Llegas a la suite: el bosque de niebla entra por el ventanal." },
+    { "yaw": 108, "pitch": -24, "zoom": -14, "text": "La cama mira hacia el cañón." },
+    { "yaw": -112, "pitch": -20, "zoom": -14, "text": "Un rincón para leer mientras sube la niebla." },
+    { "to": "bano" },
+    { "yaw": 44, "pitch": -34, "zoom": -16, "text": "La tina de piedra, junto al ventanal." },
+    { "yaw": 102, "pitch": -8, "zoom": -14, "text": "Lavamanos de piedra y espejo con luz cálida." },
+    { "yaw": -98, "pitch": -4, "zoom": -6, "text": "Y la ducha de lluvia." },
+    { "to": "sala" },
+    { "to": "balcon" },
+    { "yaw": 0, "pitch": -2, "zoom": 0, "text": "Y el balcón: el bosque de niebla entero para ti." },
+    { "yaw": 0, "pitch": -50, "zoom": -12, "text": "El café ya está servido." }
+  ]
+}
