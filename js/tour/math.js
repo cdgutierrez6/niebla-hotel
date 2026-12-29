@@ -43,3 +43,14 @@ export function limitStep(x, z, max) {
   const len = Math.hypot(x, z);
   return len <= max || len === 0 ? [x, z] : [(x / len) * max, (z / len) * max];
 }
+
+/**
+ * Los dos triángulos de un cuadro de la malla (`a` = su primer vértice), partido por la diagonal que une
+ * las distancias más parecidas. Con una diagonal fija, los bordes de profundidad salen dentados al acercarse.
+ */
+export function splitQuad(dist, a, cols) {
+  const b = a + cols + 1;
+  return Math.abs(dist[a] - dist[b + 1]) < Math.abs(dist[a + 1] - dist[b])
+    ? [a, b, b + 1, a, b + 1, a + 1]
+    : [a, b, a + 1, a + 1, b, b + 1];
+}

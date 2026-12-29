@@ -1,6 +1,6 @@
 /**
- * fx.js — la vida encima de las fotos: polvo en la luz, vapor, agua, velas,
- * aves y luciérnagas. Todo es procedural (sin imágenes extra).
+ * fx.js — la vida encima de las fotos: polvo en la luz, vapor, velas, aves y
+ * luciérnagas. Todo es procedural (sin imágenes extra). El agua está en water.js.
  *
  * Cada efecto es { object, update(t, dt, night), set(on) }.
  */
@@ -48,7 +48,7 @@ export function mistNoise(size = 256, cells = 32) {
 }
 
 let softDot;
-const soft = () => (softDot ??= dotTexture([[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]));
+export const soft = () => (softDot ??= dotTexture([[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.45)'], [1, 'rgba(255,255,255,0)']]));
 
 const additive = (extra) => ({ map: soft(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...extra });
 const random = (spread) => (Math.random() - 0.5) * spread;
@@ -103,43 +103,6 @@ export function steam(origin, { count = 24, spread = 0.3, rise = 0.8, size = 0.3
       });
     },
     set(on) { target = on ? 1.8 : idle; },
-  };
-}
-
-/** Gotas que caen desde `head` hasta la altura `floorY` (ducha o grifo). */
-export function water(head, floorY, { count = 240, radius = 0.17, speed = 3, length = 0.07 } = {}) {
-  const geometry = new THREE.BufferGeometry();
-  const positions = new Float32Array(count * 6);
-  const colors = new Float32Array(count * 6);
-  // Cada gota es una estela: transparente arriba (negro en mezcla aditiva) y brillante en la punta.
-  for (let i = 0; i < count; i++) colors.set([0, 0, 0, 0.82, 0.9, 1], i * 6);
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const drops = Array.from({ length: count }, () => {
-    const angle = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * radius;
-    return { x: Math.cos(angle) * r, z: Math.sin(angle) * r, phase: Math.random() };
-  });
-  const material = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
-  const object = new THREE.LineSegments(geometry, material);
-  object.frustumCulled = false;
-  object.visible = false;
-  const fall = Math.max(0.2, head.y - floorY);
-  return {
-    object,
-    update(t) {
-      if (!object.visible) return;
-      drops.forEach((drop, i) => {
-        const progress = ((t * speed) / fall + drop.phase) % 1;
-        const y = head.y - progress * fall;
-        const open = 1 + progress * 0.35;   // el chorro se abre al caer
-        const x = head.x + drop.x * open;
-        const z = head.z + drop.z * open;
-        positions.set([x, y + length, z, x, y, z], i * 6);
-      });
-      geometry.attributes.position.needsUpdate = true;
-    },
-    set(on) { object.visible = on; },
   };
 }
 

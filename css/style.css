@@ -547,7 +547,7 @@ html:not(.js) .js-only { display: none !important; }
 .suite-card__tour { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.1rem; }
 
 html.tour-open { overflow: hidden; }
-.tour { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0b120f; color: var(--cream); font-family: var(--sans); }
+.tour { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0b120f; color: var(--cream); font-family: var(--sans); touch-action: manipulation; }
 .tour::backdrop { background: #0b120f; }
 .tour__stage { position: absolute; inset: 0; overflow: hidden; background: #0b120f; }
 .tour__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
@@ -580,11 +580,6 @@ html.tour-open { overflow: hidden; }
 .tour__loading.is-on { opacity: 1; }
 .tour__loading span { width: 52px; height: 52px; border-radius: 50%; border: 3px solid rgba(238,241,234,0.2); border-top-color: var(--gold); animation: tour-spin 0.9s linear infinite; }
 @keyframes tour-spin { to { transform: rotate(360deg); } }
-@media (max-width: 640px), (max-height: 500px) {
-  /* Una sola fila que se desliza: así la habitación no queda tapada por los botones. */
-  .tour__tools button { flex: none; }
-  .tour__tools { flex-wrap: nowrap; justify-content: flex-start; justify-content: safe center; width: 100%; overflow-x: auto; padding: 2px 0.4rem; pointer-events: auto; scrollbar-width: none; }
-}
 @media (max-width: 640px) {
   .tour__title strong { font-size: 1.05rem; }
   .tour__tools button, .tour__stations button { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
@@ -596,4 +591,36 @@ html.tour-open { overflow: hidden; }
   .tour__credit { font-size: 0.66rem; line-height: 1.2; margin: 0; }   /* el aviso de IA no se oculta */
   .tour__bottom { padding-top: 0.8rem; gap: 0.3rem; }
   .tour__caption { font-size: 0.9rem; padding: 0.35rem 0.9rem; }
+}
+/* Celular: los botones van en su propio panel, debajo de la foto (al lado si está acostado),
+   y se ven todos. Nada de filas que se deslizan: lo que queda fuera de pantalla no existe. */
+@media (max-width: 640px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .tour__bottom { justify-items: stretch; background: #0b120f; border-color: rgba(238,241,234,0.14); pointer-events: auto; }
+  .tour__stations { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .tour__actions { display: flex; flex: 1 0 100%; flex-wrap: nowrap; order: -1; }   /* lo que se puede hacer aquí, primero */
+  .tour__actions:empty { display: none; }
+  .tour__actions button { flex: 1 1 0; border-color: rgba(201,163,94,0.75); }
+  .tour__tools > button { flex: 1 1 auto; }
+  .tour__tools button, .tour__stations button { padding: 0.3rem 0.4rem; line-height: 1.15; }
+  /* Alto reservado: si el texto apareciera y desapareciera, la foto saltaría de tamaño. */
+  .tour__caption { display: grid; place-content: center; width: auto; max-width: none; min-height: 2.6rem; padding-block: 0; background: none; line-height: 1.25; }
+  .tour__caption:empty::after { content: "Arrastra para mirar · Pellizca para acercarte"; font: 0.75rem var(--sans); color: rgba(238,241,234,0.65); }
+  .tour__credit { margin: 0; }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .tour__canvas { height: calc(100% - var(--bar-h, 0px)); }
+  .tour__spots { bottom: var(--bar-h, 0px); }
+  .tour__bottom { padding-top: 0.5rem; gap: 0.4rem; border-top-style: solid; border-top-width: 1px; }
+}
+@media (max-width: 640px) and (orientation: portrait) and (max-height: 700px) {
+  .tour__tools button, .tour__stations button { min-height: 36px; }
+  .tour__bottom { gap: 0.3rem; }
+  .tour__caption { min-height: 2.3rem; font-size: 0.86rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .tour { --side: clamp(13rem, 32vw, 17rem); }
+  .tour__canvas { width: calc(100% - var(--side)); }
+  .tour__spots, .tour__top { right: var(--side); }
+  .tour__bottom { left: auto; top: 0; width: var(--side); align-content: safe center; overflow-y: auto; padding: 0.5rem max(0.5rem, env(safe-area-inset-right)) 0.5rem 0.5rem; border-left-style: solid; border-left-width: 1px; }
+  .tour__tools button, .tour__stations button { min-height: 36px; font-size: 0.76rem; }
 }
