@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { direction, panoPoint, turn, radius, limitStep } from '../js/tour/math.js';
+import { direction, panoPoint, turn, radius, limitStep, splitQuad } from '../js/tour/math.js';
 
 const folder = new URL('../assets/recorrido/', import.meta.url);
 const data = JSON.parse(readFileSync(new URL('recorrido.json', folder), 'utf8'));
@@ -85,6 +85,48 @@ test('la profundidad acerca lo claro, aleja lo oscuro y aplana suelo y techo', (
   assert.equal(radius(0, 0, shell).toFixed(2), '18.00');
   assert.equal(radius(0, -1, shell), 1.5);
   assert.equal(radius(0, 1, shell), 1.6);
+});
+
+const inside = ([x, y], polygon) => polygon.reduce((hit, [x1, y1], i) => {
+  const [x2, y2] = polygon[(i + 1) % polygon.length];
+  return (y1 > y) !== (y2 > y) && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1) ? !hit : hit;
+}, false);
+const fxOfType = (type) => stations.flatMap(([, info]) => info.fx.filter((fx) => fx.type === type));
+
+test('la ducha cae a plomo desde la regadera y moja el deck', () => {
+  const showers = fxOfType('shower');
+  assert.ok(showers.length > 0);
+  for (const { head, landing, deck } of showers) {
+    assert.ok(head[1] > 0 && landing[1] < 0, 'la regadera va arriba y el piso abajo');
+    assert.equal(head[0], landing[0], 'misma dirección: el chorro es vertical');
+    assert.ok(inside(landing, deck), 'el agua cae fuera del deck');
+  }
+});
+
+test('el chorro de la tina baja del pico y cae dentro de la tina', () => {
+  const baths = fxOfType('bath');
+  assert.ok(baths.length > 0);
+  for (const { spout, impact, rim } of baths) {
+    assert.ok(spout[1] > impact[1], 'el pico debe quedar por encima de donde cae');
+    assert.ok(inside(impact, rim), 'el agua cae fuera de la tina');
+  }
+});
+
+test('el agua se ancla a la superficie de la foto (si no, al acercarse se despega)', () => {
+  const source = readFileSync(new URL('../js/tour/water.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /direction\(|onPlane\(/, 'water.js no debe calcular distancias propias: usa at(yaw, pitch)');
+});
+
+test('los botones del recorrido nunca quedan escondidos en una fila que se desliza', () => {
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.tour__(tools|stations|actions)[^{}]*\{[^}]*(overflow-x|nowrap;[^}]*overflow)/, 'en celular los botones deben verse todos');
+});
+
+test('la malla no cruza un borde de profundidad por la diagonal (si no, salen dientes al acercarse)', () => {
+  // Vértices 0 1 arriba y 2 3 abajo. Solo el 0 está lejos: la diagonal une 1 y 2.
+  assert.deepEqual(splitQuad([5, 1, 1, 1], 0, 1), [0, 2, 1, 1, 2, 3]);
+  // Solo el 1 está lejos: la diagonal une 0 y 3.
+  assert.deepEqual(splitQuad([1, 5, 1, 1], 0, 1), [0, 2, 3, 0, 3, 1]);
 });
 
 test('la cabeza no se sale del radio de paso', () => {

@@ -6,8 +6,9 @@
  * se puede caminar y asomarse) y las puertas llevan de una estación a otra.
  */
 import * as THREE from '../../assets/vendor/three/three.module.min.js';
-import { clamp, direction, panoPoint, turn, radius, limitStep } from './math.js';
-import { dust, steam, water, glow, birds, fireflies, mistNoise } from './fx.js';
+import { clamp, direction, panoPoint, turn, radius, limitStep, splitQuad } from './math.js';
+import { dust, steam, glow, birds, fireflies, mistNoise } from './fx.js';
+import { shower, bath } from './water.js';
 import { createSound } from './sound.js';
 
 const DATA_URL = new URL('../../assets/recorrido/recorrido.json', import.meta.url);
@@ -173,6 +174,7 @@ export async function createViewer({ onToggle = () => {} } = {}) {
     const rows = cols / 2;
     const positions = new Float32Array((cols + 1) * (rows + 1) * 3);
     const uvs = new Float32Array((cols + 1) * (rows + 1) * 2);
+    const dist = new Float32Array((cols + 1) * (rows + 1));
     const index = new Uint32Array(cols * rows * 6);   // tipado: sin un arreglo de medio millón para el recolector
     for (let j = 0, n = 0; j <= rows; j++) {
       const v = j / rows;
@@ -180,15 +182,14 @@ export async function createViewer({ onToggle = () => {} } = {}) {
         const u = i / cols;
         const d = direction((u - 0.5) * 360, 90 - v * 180);
         const r = radius(depth(u, v), d[1], SHELL);
+        dist[n] = r;
         positions.set([d[0] * r, d[1] * r, d[2] * r], n * 3);
         uvs.set([u, 1 - v], n * 2);
       }
     }
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < cols; i++) {
-        const a = j * (cols + 1) + i;
-        const b = a + cols + 1;
-        index.set([a, b, a + 1, a + 1, b, b + 1], (j * cols + i) * 6);
+        index.set(splitQuad(dist, j * (cols + 1) + i, cols), (j * cols + i) * 6);
       }
     }
     const geometry = new THREE.BufferGeometry();
@@ -198,14 +199,16 @@ export async function createViewer({ onToggle = () => {} } = {}) {
     return geometry;
   }
 
-  function effects(info, depth) {
+  function effects(info, depth, uniforms) {
     const list = [];
     const at = (spec, pull = 1) => pointOn(depth, spec.yaw, spec.pitch, pull);
+    const onPhoto = (yaw, pitch) => pointOn(depth, yaw, pitch);   // el agua va sobre la foto, sin acercarla
     for (const spec of info.fx ?? []) {
       let effect;
       if (spec.type === 'dust' && !reduced) effect = dust();
       else if (spec.type === 'steam' && !reduced) effect = steam(at(spec, 0.96), spec);
-      else if (spec.type === 'water') effect = water(at(spec, spec.pull ?? 0.85), spec.floor, spec);
+      else if (spec.type === 'shower') effect = shower(spec, uniforms, onPhoto);
+      else if (spec.type === 'bath') effect = bath(spec, uniforms, onPhoto);
       else if (spec.type === 'glow') effect = glow(at(spec, 0.93), { ...spec, steady: reduced });
       else if (spec.type === 'birds' && !reduced) effect = birds(at(spec, 0.01).normalize(), spec);
       else if (spec.type === 'fireflies' && !reduced) effect = fireflies(at(spec, 0.6), spec);
@@ -238,7 +241,7 @@ export async function createViewer({ onToggle = () => {} } = {}) {
           const mesh = new THREE.Mesh(shell(depth), material);
           mesh.renderOrder = -1;
           scene.add(mesh);
-          const fx = effects(info, depth);
+          const fx = effects(info, depth, material.uniforms);
           fx.forEach((effect) => {
             scene.add(effect.object);
             if (effect.action) effect.set(activeActions.has(effect.action));
@@ -305,8 +308,9 @@ export async function createViewer({ onToggle = () => {} } = {}) {
     goal.yaw = view.yaw + turn(view.yaw, target.yaw);
     goal.pitch = target.pitch;
     goal.zoom = target.zoom ?? -18;
-    headGoal.x = Math.sin(target.yaw * RAD) * STEP * 0.6;
-    headGoal.z = -Math.cos(target.yaw * RAD) * STEP * 0.6;
+    const lean = STEP * (target.step ?? 0.6);   // negativo: se echa atrás para ver más
+    headGoal.x = Math.sin(target.yaw * RAD) * lean;
+    headGoal.z = -Math.cos(target.yaw * RAD) * lean;
     caption.textContent = target.text ?? target.label ?? '';
     aimGyro(goal.yaw);
     lastInput = performance.now();
@@ -452,12 +456,9 @@ export async function createViewer({ onToggle = () => {} } = {}) {
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
   dialog.addEventListener('wheel', (e) => {
+    const panel = e.target.closest('.tour__bottom');
+    if (panel && panel.scrollHeight > panel.clientHeight) return;   // panel lateral bajo: se desplaza él, no se hace zoom
     e.preventDefault();
-    const bar = e.target.closest('.tour__tools');
-    if (bar && bar.scrollWidth > bar.clientWidth) {   // la fila de botones se desliza con rueda o trackpad
-      bar.scrollLeft += e.deltaX + e.deltaY;
-      return;
-    }
     userMoved();
     stepForward(clamp(-e.deltaY * 0.0012, -0.15, 0.15));
   }, { passive: false });
@@ -542,8 +543,9 @@ export async function createViewer({ onToggle = () => {} } = {}) {
   /* ---------- bucle ---------- */
 
   function resize() {
-    const width = stage.clientWidth;
-    const height = stage.clientHeight;
+    // Del lienzo y no del escenario: en el celular el panel le quita alto (o ancho) a la foto.
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
     if (!width || !height) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
     renderer.setPixelRatio(Math.max(0.6, ratio * quality));
@@ -642,13 +644,21 @@ export async function createViewer({ onToggle = () => {} } = {}) {
     if (!moving) placeSpots();
   }
 
-  new ResizeObserver(() => { if (dialog.open) resize(); }).observe(stage);
-  const bars = new ResizeObserver(() => {
+  new ResizeObserver(() => { if (dialog.open) resize(); }).observe(canvas);
+  const footer = $('.tour__bottom');
+  /** En el celular el CSS encoge la foto con --bar-h; en PC la barra va encima y los puntos la esquivan. */
+  function measureBars() {
+    dialog.style.setProperty('--bar-h', `${footer.offsetHeight}px`);
+    const shot = canvas.getBoundingClientRect();
+    const bar = footer.getBoundingClientRect();
+    const covered = bar.left < shot.right - 1 ? Math.max(0, shot.bottom - bar.top) : 0;
     safeTop = $('.tour__top').offsetHeight + 6;
-    safeBottom = $('.tour__bottom').offsetHeight + 6;
-  });
+    safeBottom = Math.max(covered + 6, 28);   // 28: medio punto, para que no salga cortado en el borde
+  }
+  // En el siguiente cuadro: cambiar el tamaño del lienzo dentro del propio aviso reabre el ciclo del observador.
+  const bars = new ResizeObserver(() => requestAnimationFrame(measureBars));
   bars.observe($('.tour__top'));
-  bars.observe($('.tour__bottom'));
+  bars.observe(footer);
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
     if (!document.hidden && dialog.open) raf = requestAnimationFrame(frame);
@@ -675,6 +685,7 @@ export async function createViewer({ onToggle = () => {} } = {}) {
       if (dialog.open) return;
       dialog.showModal();
       onToggle(true);
+      measureBars();
       resize();
       lastInput = performance.now();
       raf = requestAnimationFrame(frame);
