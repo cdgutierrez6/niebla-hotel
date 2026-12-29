@@ -18,7 +18,7 @@ jobs:
 
       - name: JS syntax check
         run: |
-          for f in js/*.js server.js tools/*.mjs; do
+          for f in js/*.js js/tour/*.js server.js tools/*.mjs; do
             node --check "$f"
           done
 

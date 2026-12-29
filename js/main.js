@@ -10,6 +10,7 @@ import { initScenes } from './scenes.js';
 import { initJourney } from './journey.js';
 import { initPreloader } from './preloader.js';
 import { validateBooking } from './validation.js';
+import { initTour } from './tour/index.js';
 
 function onReady(fn) {
   if (document.readyState !== 'loading') fn();
@@ -27,6 +28,7 @@ onReady(() => {
   initDeadAnchors();
   initDateConstraints();
   initBookingForm();
+  initTour(lenis);
 
   // La cortina sale y, con las medidas ya estables, recalculamos triggers.
   initPreloader().then(() => {
