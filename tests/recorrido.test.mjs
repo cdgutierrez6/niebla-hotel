@@ -33,6 +33,21 @@ test('todas las puertas llevan a una estación y todas se alcanzan desde el inic
   assert.equal(seen.size, stations.length, 'hay estaciones a las que no se llega');
 });
 
+test('cada puerta muestra el espacio al que lleva, y al cruzarla se llega mirando eso mismo', () => {
+  const recipe = readFileSync(new URL('../tools/vistas_puertas.py', import.meta.url), 'utf8');
+  const views = [...recipe.matchAll(/"en": "(\w+)", "se_ve": "(\w+)", "yaw": (-?\d+)[\s\S]*?"mira": (-?\d+)/g)]
+    .map(([, from, to, yaw, heading]) => ({ from, to, yaw: Number(yaw), heading: Number(heading) }));
+  for (const [id, info] of stations) {
+    for (const link of info.links) {
+      const view = views.find((v) => v.from === id && v.to === link.to);
+      assert.ok(view, `la puerta de ${id} a ${link.to} no muestra ${link.to}: falta en tools/vistas_puertas.py`);
+      assert.ok(Math.abs(turn(view.yaw, link.yaw)) < 30, `${id} a ${link.to}: el hueco compuesto no es el de la puerta`);
+      const arrive = link.arrive ?? data.stations[link.to].view.yaw;
+      assert.ok(Math.abs(turn(view.heading, arrive)) <= 30, `${id} a ${link.to}: al entrar se mira a otro lado`);
+    }
+  }
+});
+
 test('el recorrido guiado solo usa puertas que existen', () => {
   let here = data.start;
   for (const stop of data.guide) {
