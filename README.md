@@ -128,6 +128,7 @@ niebla-hotel/
 │   ├── vendor/                      # GSAP · ScrollTrigger · Lenis (self-hosted)
 │   └── img/                         # SVG placeholders + posters
 ├── tools/generate-placeholders.mjs  # SVG placeholder generator (single source of art)
+├── tools/vistas_puertas.py          # what each door of the 360° tour shows (python: numpy + Pillow)
 ├── tests/                           # node:test unit tests (zero deps)
 ├── server.js                        # local static server (Range requests for video)
 ├── vercel.json                      # static deploy config
@@ -273,6 +274,7 @@ niebla-hotel/
 │   ├── vendor/                      # GSAP · ScrollTrigger · Lenis (auto-hospedados)
 │   └── img/                         # placeholders SVG + posters
 ├── tools/generate-placeholders.mjs  # generador de placeholders SVG (fuente única del arte)
+├── tools/vistas_puertas.py          # lo que se ve por cada puerta del recorrido 360° (python: numpy + Pillow)
 ├── tests/                           # tests unitarios node:test (cero deps)
 ├── server.js                        # server estático local (Range requests para el video)
 ├── vercel.json                      # config de deploy estático

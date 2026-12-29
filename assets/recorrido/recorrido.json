@@ -32,7 +32,7 @@
       "depth": "bano-prof.jpg",
       "view": { "yaw": 22, "pitch": -14 },
       "links": [
-        { "to": "sala", "label": "Volver a la habitación", "yaw": 178, "pitch": -4, "arrive": 100 }
+        { "to": "sala", "label": "Volver a la habitación", "yaw": 178, "pitch": -4, "arrive": 0 }
       ],
       "notes": [
         { "label": "Tina", "yaw": 28, "pitch": -37, "zoom": -10, "text": "Tina ovalada de piedra junto al ventanal." },
@@ -68,7 +68,7 @@
       "depth": "balcon-prof.jpg",
       "view": { "yaw": 0, "pitch": -10 },
       "links": [
-        { "to": "sala", "label": "Volver a la habitación", "yaw": 164, "pitch": -8, "arrive": 140 }
+        { "to": "sala", "label": "Volver a la habitación", "yaw": 164, "pitch": -8, "arrive": 180 }
       ],
       "notes": [
         { "label": "El cañón", "yaw": 0, "pitch": 3, "zoom": -24, "text": "La niebla sube desde el fondo del cañón." },
